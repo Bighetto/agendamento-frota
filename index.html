@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Van — Reservar Horário</title>
+  <meta name="description" content="Reserve seu horário na van. Informe seu nome e escolha o horário que você estará no ponto." />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Slot limpo: só o horário, sem contagem */
+    .slot-btn {
+      flex-direction: row;
+      justify-content: center;
+      gap: 0;
+      min-height: 56px;
+      padding: 14px 10px;
+    }
+
+    .slot-btn .slot-time {
+      font-size: 1.1rem;
+    }
+
+    /* Badge pequeno de "já tem gente" — aparece só se count > 0 */
+    .slot-btn .slot-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--primary-light);
+      border-radius: 50%;
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      display: none;
+    }
+
+    .slot-btn.has-people .slot-dot {
+      display: block;
+    }
+
+    .slot-btn.selected .slot-dot {
+      background: white;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 100;
+      transition: opacity 0.4s;
+    }
+
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-text {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner" style="width:32px;height:32px;border-width:3px;"></div>
+  <span class="loading-text">Carregando horários...</span>
+</div>
+
+<div class="container" style="opacity:0;transition:opacity 0.4s;" id="mainContent">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-badge">
+      <span class="dot"></span>
+      Agendamento Ativo
+    </div>
+    <h1>🚐 Reservar Horário</h1>
+    <p id="dateLine">Carregando...</p>
+  </header>
+
+  <!-- Timer bar -->
+  <div class="timer-bar">
+    <span>⏰ Horário atual</span>
+    <span class="timer-clock" id="clock">--:--:--</span>
+    <span style="font-size:0.75rem;">Reset às 00:00</span>
+  </div>
+
+  <!-- Formulário -->
+  <div class="card" id="formCard">
+    <div class="card-title">
+      <div class="icon icon-purple">👤</div>
+      Seus dados
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="nameInput">Seu nome</label>
+      <input
+        type="text"
+        id="nameInput"
+        class="form-input"
+        placeholder="Digite seu nome completo..."
+        maxlength="50"
+        autocomplete="given-name"
+      />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Escolha seu horário</label>
+      <div class="slots-grid" id="slotsGrid">
+        <!-- gerado por JS -->
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="confirmBtn" disabled>
+      Confirmar horário
+    </button>
+  </div>
+
+  <!-- Estado confirmado -->
+  <div id="confirmedBox" style="display:none;">
+    <div class="confirmed-box">
+      <div class="confirmed-icon">🎉</div>
+      <h3 id="confirmedTitle">Horário confirmado!</h3>
+      <p id="confirmedDesc">Aguardaremos você no ponto.</p>
+      <button class="change-btn" id="changeBtn">✏️ Alterar agendamento</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+<script>
+  let fixedSlots   = [];
+  let slotsData    = {};
+  let selectedSlot = null;
+  let clientName   = '';
+
+  // ── Init ──
+  document.getElementById('dateLine').textContent = formatDatePTBR();
+  startClock('clock');
+  init();
+  scheduleUIResetAtMidnight(() => {
+    clearSession();
+    selectedSlot = null;
+    clientName   = '';
+    showConfirmedBox(false);
+    loadSlots();
+    showToast('Novo dia — horários reiniciados! 🌙', 'info', 5000);
+  });
+
+  async function init() {
+    await loadSlots();
+    restoreSession();
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    document.getElementById('mainContent').style.opacity = '1';
+  }
+
+  // ── Carrega horários do servidor ──
+  async function loadSlots() {
+    try {
+      const result = await apiGetSlots();
+      fixedSlots = result.fixedSlots;
+      slotsData  = result.slots;
+      renderSlots();
+    } catch (err) {
+      showToast('Erro ao conectar ao servidor.', 'error');
+    }
+  }
+
+  // ── Restaura sessão local do dia ──
+  function restoreSession() {
+    const s = loadSession();
+    if (!s) return;
+    clientName   = s.name;
+    selectedSlot = s.slot;
+    showConfirmedBox(true);
+  }
+
+  // ── Renderiza botões de horário ──
+  function renderSlots() {
+    const grid = document.getElementById('slotsGrid');
+    grid.innerHTML = '';
+
+    fixedSlots.forEach(time => {
+      const people = slotsData[time] || [];
+      const btn    = document.createElement('button');
+
+      btn.className    = [
+        'slot-btn',
+        time === selectedSlot ? 'selected' : '',
+        people.length > 0    ? 'has-people' : '',
+      ].filter(Boolean).join(' ');
+
+      btn.id           = `slot-${time.replace(':', '')}`;
+      btn.dataset.time = time;
+
+      btn.innerHTML = `
+        <span class="slot-check">✓</span>
+        <span class="slot-dot"></span>
+        <span class="slot-time">${time}</span>
+      `;
+
+      btn.addEventListener('click', () => selectSlot(time));
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── Seleciona slot ──
+  function selectSlot(time) {
+    selectedSlot = time;
+    document.querySelectorAll('.slot-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.time === time);
+    });
+    validateForm();
+  }
+
+  // ── Valida form ──
+  function validateForm() {
+    const name = document.getElementById('nameInput').value.trim();
+    document.getElementById('confirmBtn').disabled = !(name.length >= 2 && selectedSlot);
+  }
+
+  document.getElementById('nameInput').addEventListener('input', validateForm);
+
+  // ── Confirmar ──
+  document.getElementById('confirmBtn').addEventListener('click', async () => {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name || !selectedSlot) return;
+
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled  = true;
+    btn.innerHTML = '<div class="spinner"></div> Confirmando...';
+
+    try {
+      await apiBook(name, selectedSlot);
+      clientName = name;
+      saveSession(name, selectedSlot);
+      showToast(`${name}, confirmada para as ${selectedSlot}! 🎉`, 'success');
+      await loadSlots();
+      showConfirmedBox(true);
+    } catch (err) {
+      showToast(err.message || 'Erro ao confirmar.', 'error');
+      btn.disabled  = false;
+      btn.innerHTML = 'Confirmar horário';
+    }
+  });
+
+  // ── Alterar ──
+  document.getElementById('changeBtn').addEventListener('click', async () => {
+    try {
+      if (clientName) await apiCancel(clientName);
+    } catch (_) {}
+
+    clearSession();
+    selectedSlot = null;
+    showConfirmedBox(false);
+    document.getElementById('nameInput').value = clientName;
+    clientName = '';
+    await loadSlots();
+    validateForm();
+    showToast('Agendamento cancelado. Escolha um novo horário.', 'warning');
+  });
+
+  // ── Mostra/esconde boxes ──
+  function showConfirmedBox(show) {
+    document.getElementById('formCard').style.display     = show ? 'none' : 'block';
+    document.getElementById('confirmedBox').style.display = show ? 'block' : 'none';
+
+    if (show) {
+      document.getElementById('confirmedTitle').textContent = `Confirmada para as ${selectedSlot}!`;
+      document.getElementById('confirmedDesc').textContent  =
+        `${clientName}, estaremos esperando você no ponto às ${selectedSlot}! 🚐`;
+    }
+  }
+</script>
+</body>
+</html>
