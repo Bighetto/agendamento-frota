@@ -7,17 +7,28 @@
   <meta name="description" content="Reserve seu horário na van. Informe seu nome e escolha o horário que você estará no ponto." />
   <link rel="stylesheet" href="style.css" />
   <style>
-    /* Slot limpo: só o horário, sem contagem */
     .slot-btn {
-      flex-direction: row;
+      flex-direction: column;
       justify-content: center;
-      gap: 0;
-      min-height: 56px;
-      padding: 14px 10px;
+      align-items: center;
+      gap: 2px;
+      min-height: 64px;
+      padding: 12px 10px;
     }
 
     .slot-btn .slot-time {
       font-size: 1.1rem;
+    }
+
+    .slot-btn .slot-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .slot-btn.selected .slot-label {
+      color: rgba(255,255,255,0.8);
     }
 
     /* Badge pequeno de "já tem gente" — aparece só se count > 0 */
@@ -140,10 +151,11 @@
 
 <script src="app.js"></script>
 <script>
-  let fixedSlots   = [];
-  let slotsData    = {};
-  let selectedSlot = null;
-  let clientName   = '';
+  let fixedSlots    = [];
+  let slotsData     = {};
+  let slotLabels    = {};
+  let selectedSlots = new Set();
+  let clientName    = '';
 
   // ── Init ──
   document.getElementById('dateLine').textContent = formatDatePTBR();
@@ -151,8 +163,8 @@
   init();
   scheduleUIResetAtMidnight(() => {
     clearSession();
-    selectedSlot = null;
-    clientName   = '';
+    selectedSlots = new Set();
+    clientName    = '';
     showConfirmedBox(false);
     loadSlots();
     showToast('Novo dia — horários reiniciados! 🌙', 'info', 5000);
@@ -169,8 +181,9 @@
   async function loadSlots() {
     try {
       const result = await apiGetSlots();
-      fixedSlots = result.fixedSlots;
-      slotsData  = result.slots;
+      fixedSlots  = result.fixedSlots;
+      slotsData   = result.slots;
+      slotLabels  = result.slotLabels || {};
       renderSlots();
     } catch (err) {
       showToast('Erro ao conectar ao servidor.', 'error');
@@ -181,8 +194,8 @@
   function restoreSession() {
     const s = loadSession();
     if (!s) return;
-    clientName   = s.name;
-    selectedSlot = s.slot;
+    clientName    = s.name;
+    selectedSlots = new Set(s.slots || []);
     showConfirmedBox(true);
   }
 
@@ -197,8 +210,8 @@
 
       btn.className    = [
         'slot-btn',
-        time === selectedSlot ? 'selected' : '',
-        people.length > 0    ? 'has-people' : '',
+        selectedSlots.has(time) ? 'selected' : '',
+        people.length > 0       ? 'has-people' : '',
       ].filter(Boolean).join(' ');
 
       btn.id           = `slot-${time.replace(':', '')}`;
@@ -208,6 +221,7 @@
         <span class="slot-check">✓</span>
         <span class="slot-dot"></span>
         <span class="slot-time">${time}</span>
+        <span class="slot-label">${slotLabels[time] || ''}</span>
       `;
 
       btn.addEventListener('click', () => selectSlot(time));
@@ -215,11 +229,15 @@
     });
   }
 
-  // ── Seleciona slot ──
+  // ── Seleciona/deseleciona slot ──
   function selectSlot(time) {
-    selectedSlot = time;
+    if (selectedSlots.has(time)) {
+      selectedSlots.delete(time);
+    } else {
+      selectedSlots.add(time);
+    }
     document.querySelectorAll('.slot-btn').forEach(b => {
-      b.classList.toggle('selected', b.dataset.time === time);
+      b.classList.toggle('selected', selectedSlots.has(b.dataset.time));
     });
     validateForm();
   }
@@ -227,25 +245,27 @@
   // ── Valida form ──
   function validateForm() {
     const name = document.getElementById('nameInput').value.trim();
-    document.getElementById('confirmBtn').disabled = !(name.length >= 2 && selectedSlot);
+    document.getElementById('confirmBtn').disabled = !(name.length >= 2 && selectedSlots.size > 0);
   }
 
   document.getElementById('nameInput').addEventListener('input', validateForm);
 
   // ── Confirmar ──
   document.getElementById('confirmBtn').addEventListener('click', async () => {
-    const name = document.getElementById('nameInput').value.trim();
-    if (!name || !selectedSlot) return;
+    const name  = document.getElementById('nameInput').value.trim();
+    const slots = Array.from(selectedSlots);
+    if (!name || slots.length === 0) return;
 
     const btn = document.getElementById('confirmBtn');
     btn.disabled  = true;
     btn.innerHTML = '<div class="spinner"></div> Confirmando...';
 
     try {
-      await apiBook(name, selectedSlot);
+      await apiBook(name, slots);
       clientName = name;
-      saveSession(name, selectedSlot);
-      showToast(`${name}, confirmada para as ${selectedSlot}! 🎉`, 'success');
+      saveSession(name, slots);
+      const slotList = slots.join(', ');
+      showToast(`${name}, confirmada para ${slotList}! 🎉`, 'success');
       await loadSlots();
       showConfirmedBox(true);
     } catch (err) {
@@ -262,7 +282,7 @@
     } catch (_) {}
 
     clearSession();
-    selectedSlot = null;
+    selectedSlots = new Set();
     showConfirmedBox(false);
     document.getElementById('nameInput').value = clientName;
     clientName = '';
@@ -277,9 +297,13 @@
     document.getElementById('confirmedBox').style.display = show ? 'block' : 'none';
 
     if (show) {
-      document.getElementById('confirmedTitle').textContent = `Confirmada para as ${selectedSlot}!`;
+      const slots = Array.from(selectedSlots);
+      const slotList = slots.join(', ');
+      document.getElementById('confirmedTitle').textContent = slots.length === 1
+        ? `Confirmada para as ${slotList}!`
+        : `Confirmada para ${slots.length} horários!`;
       document.getElementById('confirmedDesc').textContent  =
-        `${clientName}, estaremos esperando você no ponto às ${selectedSlot}! 🚐`;
+        `${clientName}, te esperamos às ${slotList}! 🚐`;
     }
   }
 </script>

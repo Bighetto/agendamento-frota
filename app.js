@@ -16,11 +16,11 @@ async function apiGetSlots() {
   return res.json(); // { slots, date, fixedSlots }
 }
 
-async function apiBook(name, slot) {
+async function apiBook(name, slots) {
   const res = await fetch(`${API_BASE}/api/book`, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ name, slot }),
+    body:    JSON.stringify({ name, slots }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Erro ao confirmar');
@@ -43,7 +43,7 @@ async function apiCancel(name) {
 // cliente no mesmo dispositivo — não é dado crítico)
 // ────────────────────────────────────────────────
 
-const SESSION_KEY = 'van_client_session_v2';
+const SESSION_KEY = 'van_client_session_v3';
 
 function getTodayString() {
   const d = new Date();
@@ -59,14 +59,14 @@ function loadSession() {
       localStorage.removeItem(SESSION_KEY);
       return null;
     }
-    return s; // { name, slot, date }
+    return s; // { name, slots: [], date }
   } catch {
     return null;
   }
 }
 
-function saveSession(name, slot) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ name, slot, date: getTodayString() }));
+function saveSession(name, slots) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ name, slots, date: getTodayString() }));
 }
 
 function clearSession() {

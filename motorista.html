@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,8 +9,8 @@
   <link rel="stylesheet" href="style.css" />
   <style>
     .total-bar {
-      background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(245,158,11,0.1));
-      border: 1px solid rgba(124,58,237,0.3);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(245, 158, 11, 0.1));
+      border: 1px solid rgba(124, 58, 237, 0.3);
       border-radius: var(--radius-sm);
       padding: 14px 20px;
       display: flex;
@@ -26,14 +27,26 @@
       color: var(--text-muted);
     }
 
-    .no-bookings .nb-icon { font-size: 3rem; margin-bottom: 12px; }
-    .no-bookings h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
-    .no-bookings p  { font-size: 0.85rem; }
+    .no-bookings .nb-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .no-bookings h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .no-bookings p {
+      font-size: 0.85rem;
+    }
 
     /* Próximo horário destaque */
     .next-stop {
-      background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05));
-      border: 1px solid rgba(16,185,129,0.35);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
+      border: 1px solid rgba(16, 185, 129, 0.35);
       border-radius: var(--radius);
       padding: 20px 24px;
       margin-bottom: 20px;
@@ -42,7 +55,10 @@
       gap: 16px;
     }
 
-    .next-stop-icon { font-size: 2rem; flex-shrink: 0; }
+    .next-stop-icon {
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
 
     .next-stop-info .label {
       font-size: 0.72rem;
@@ -67,14 +83,17 @@
       color: var(--text-muted);
     }
 
-    .next-stop-info .people span { color: var(--success-light); font-weight: 600; }
+    .next-stop-info .people span {
+      color: var(--success-light);
+      font-weight: 600;
+    }
 
     .live-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(16,185,129,0.15);
-      border: 1px solid rgba(16,185,129,0.3);
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
       border-radius: 100px;
       padding: 4px 12px;
       font-size: 0.72rem;
@@ -107,12 +126,14 @@
       user-select: none;
     }
 
-    .toggle-switch input { display: none; }
+    .toggle-switch input {
+      display: none;
+    }
 
     .toggle-track {
       width: 40px;
       height: 22px;
-      background: rgba(255,255,255,0.1);
+      background: rgba(255, 255, 255, 0.1);
       border-radius: 100px;
       position: relative;
       transition: background 0.25s;
@@ -131,18 +152,28 @@
       transition: transform 0.25s;
     }
 
-    .toggle-switch input:checked + .toggle-track { background: var(--primary); }
-    .toggle-switch input:checked + .toggle-track::after { transform: translateX(18px); }
-    .toggle-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
+    .toggle-switch input:checked+.toggle-track {
+      background: var(--primary);
+    }
+
+    .toggle-switch input:checked+.toggle-track::after {
+      transform: translateX(18px);
+    }
+
+    .toggle-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
 
     .schedule-item.next-highlight {
-      border-color: rgba(16,185,129,0.5);
-      background: rgba(16,185,129,0.06);
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.06);
     }
 
     .schedule-item .next-tag {
       font-size: 0.65rem;
-      background: rgba(16,185,129,0.2);
+      background: rgba(16, 185, 129, 0.2);
       color: var(--success-light);
       border-radius: 100px;
       padding: 2px 8px;
@@ -152,7 +183,9 @@
       display: none;
     }
 
-    .schedule-item.next-highlight .next-tag { display: inline; }
+    .schedule-item.next-highlight .next-tag {
+      display: inline;
+    }
 
     /* Loading overlay */
     .loading-overlay {
@@ -168,236 +201,252 @@
       transition: opacity 0.4s;
     }
 
-    .loading-overlay.hidden { opacity: 0; pointer-events: none; }
-    .loading-text { color: var(--text-muted); font-size: 0.9rem; }
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-text {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
 
     /* Last updated */
     .updated-at {
       text-align: center;
       font-size: 0.75rem;
-      color: rgba(255,255,255,0.2);
+      color: rgba(255, 255, 255, 0.2);
       margin-top: 10px;
     }
   </style>
 </head>
+
 <body>
 
-<!-- Loading -->
-<div class="loading-overlay" id="loadingOverlay">
-  <div class="spinner" style="width:32px;height:32px;border-width:3px;"></div>
-  <span class="loading-text">Carregando painel...</span>
-</div>
+  <!-- Loading -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner" style="width:32px;height:32px;border-width:3px;"></div>
+    <span class="loading-text">Carregando painel...</span>
+  </div>
 
-<div class="container" style="opacity:0;transition:opacity 0.4s;" id="mainContent">
+  <div class="container" style="opacity:0;transition:opacity 0.4s;" id="mainContent">
 
-  <!-- Header -->
-  <header class="header">
-    <div class="header-badge">
-      <span class="dot"></span>
-      <span style="display:inline-flex;align-items:center;gap:6px;">
-        <span style="width:6px;height:6px;background:var(--success);border-radius:50%;animation:pulse-dot 1.5s infinite;"></span>
-        Ao vivo
+    <!-- Header -->
+    <header class="header">
+      <div class="header-badge">
+        <span class="dot"></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <span
+            style="width:6px;height:6px;background:var(--success);border-radius:50%;animation:pulse-dot 1.5s infinite;"></span>
+          Ao vivo
+        </span>
+      </div>
+      <h1>🚗 Painel do Motorista</h1>
+      <p id="dateLine">Carregando...</p>
+    </header>
+
+    <!-- Timer bar -->
+    <div class="timer-bar">
+      <span>⏰ Agora</span>
+      <span class="timer-clock" id="clock">--:--:--</span>
+      <span class="live-badge">
+        <span class="live-dot"></span>
+        Atualiza a cada 15s
       </span>
     </div>
-    <h1>🚗 Painel do Motorista</h1>
-    <p id="dateLine">Carregando...</p>
-  </header>
 
-  <!-- Timer bar -->
-  <div class="timer-bar">
-    <span>⏰ Agora</span>
-    <span class="timer-clock" id="clock">--:--:--</span>
-    <span class="live-badge">
-      <span class="live-dot"></span>
-      Atualiza a cada 15s
-    </span>
-  </div>
-
-  <!-- Estatísticas -->
-  <div class="summary-row">
-    <div class="summary-stat">
-      <div class="stat-value" id="statTotal">0</div>
-      <div class="stat-label">Passageiras</div>
-    </div>
-    <div class="summary-stat">
-      <div class="stat-value" id="statSlots">0</div>
-      <div class="stat-label">Horários</div>
-    </div>
-    <div class="summary-stat">
-      <div class="stat-value" id="statNext">--</div>
-      <div class="stat-label">Próximo</div>
-    </div>
-  </div>
-
-  <!-- Próxima parada -->
-  <div id="nextStopCard" style="display:none;">
-    <div class="next-stop">
-      <div class="next-stop-icon">📍</div>
-      <div class="next-stop-info">
-        <div class="label">Próxima parada</div>
-        <div class="time" id="nextStopTime">--:--</div>
-        <div class="people" id="nextStopPeople">Aguardando...</div>
+    <!-- Estatísticas -->
+    <div class="summary-row">
+      <div class="summary-stat">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">Passageiros</div>
+      </div>
+      <div class="summary-stat">
+        <div class="stat-value" id="statSlots">0</div>
+        <div class="stat-label">Horários</div>
+      </div>
+      <div class="summary-stat">
+        <div class="stat-value" id="statNext">--</div>
+        <div class="stat-label">Próximo</div>
       </div>
     </div>
-  </div>
 
-  <!-- Lista de horários -->
-  <div class="card">
-    <div class="card-title">
-      <div class="icon icon-amber">📋</div>
-      Horários do dia
+    <!-- Próxima parada -->
+    <div id="nextStopCard" style="display:none;">
+      <div class="next-stop">
+        <div class="next-stop-icon">📍</div>
+        <div class="next-stop-info">
+          <div class="label">Próxima parada</div>
+          <div class="time" id="nextStopTime">--:--</div>
+          <div id="nextStopDesc" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;"></div>
+          <div class="people" id="nextStopPeople">Aguardando...</div>
+        </div>
+      </div>
     </div>
 
-    <div class="filter-row">
-      <span style="font-size:0.82rem;color:var(--text-muted);">Todos os horários</span>
-      <label class="toggle-switch">
-        <input type="checkbox" id="filterToggle" />
-        <div class="toggle-track"></div>
-        <span class="toggle-label">Só com pessoas</span>
-      </label>
+    <!-- Lista de horários -->
+    <div class="card">
+      <div class="card-title">
+        <div class="icon icon-amber">📋</div>
+        Horários do dia
+      </div>
+
+      <div class="filter-row">
+        <span style="font-size:0.82rem;color:var(--text-muted);">Todos os horários</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="filterToggle" />
+          <div class="toggle-track"></div>
+          <span class="toggle-label">Só com pessoas</span>
+        </label>
+      </div>
+
+      <div class="schedule-list" id="scheduleList"></div>
     </div>
 
-    <div class="schedule-list" id="scheduleList"></div>
+    <p class="updated-at" id="updatedAt">—</p>
+
   </div>
 
-  <p class="updated-at" id="updatedAt">—</p>
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
 
-</div>
+  <script src="app.js"></script>
+  <script>
+    let fixedSlots = [];
+    let slotsData = {};
+    let slotLabels = {};
+    let prevSlots = {};
+    let filterOnly = false;
 
-<!-- Toast -->
-<div class="toast-container" id="toastContainer"></div>
+    document.getElementById('dateLine').textContent = formatDatePTBR();
+    startClock('clock');
+    init();
 
-<script src="app.js"></script>
-<script>
-  let fixedSlots  = [];
-  let slotsData   = {};
-  let prevSlots   = {};
-  let filterOnly  = false;
-
-  document.getElementById('dateLine').textContent = formatDatePTBR();
-  startClock('clock');
-  init();
-
-  document.getElementById('filterToggle').addEventListener('change', e => {
-    filterOnly = e.target.checked;
-    renderList();
-  });
-
-  scheduleUIResetAtMidnight(() => {
-    loadAndRender();
-    showToast('Horários reiniciados para o novo dia! 🌙', 'info', 5000);
-  });
-
-  // ── Init ──
-  async function init() {
-    await loadAndRender();
-    document.getElementById('loadingOverlay').classList.add('hidden');
-    document.getElementById('mainContent').style.opacity = '1';
-    // Auto-atualização a cada 15s
-    setInterval(loadAndRender, 15000);
-  }
-
-  // ── Carrega do servidor e renderiza ──
-  async function loadAndRender() {
-    try {
-      const result = await apiGetSlots();
-      detectChanges(result.slots);
-      prevSlots  = { ...slotsData };
-      fixedSlots = result.fixedSlots;
-      slotsData  = result.slots;
-      renderStats();
+    document.getElementById('filterToggle').addEventListener('change', e => {
+      filterOnly = e.target.checked;
       renderList();
-      const now = new Date();
-      document.getElementById('updatedAt').textContent =
-        `Última atualização: ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-    } catch (err) {
-      showToast('Erro ao conectar ao servidor.', 'error');
-    }
-  }
-
-  // ── Detecta novas confirmações ──
-  function detectChanges(newSlots) {
-    if (Object.keys(prevSlots).length === 0) return;
-    fixedSlots.forEach(t => {
-      const oldPeople = prevSlots[t] || [];
-      const newPeople = newSlots[t]  || [];
-      newPeople.forEach(name => {
-        if (!oldPeople.includes(name)) {
-          showToast(`${name} confirmou às ${t}! 🙋`, 'success', 4000);
-        }
-      });
     });
-  }
 
-  // ── Renderiza estatísticas ──
-  function renderStats() {
-    const withPeople = fixedSlots.filter(t => (slotsData[t] || []).length > 0);
-    const totalPax   = withPeople.reduce((s, t) => s + slotsData[t].length, 0);
-    const nowMin     = getCurrentMinutes();
-    const upcoming   = withPeople.filter(t => timeToMinutes(t) > nowMin);
-    const nextStop   = upcoming[0] || null;
+    scheduleUIResetAtMidnight(() => {
+      loadAndRender();
+      showToast('Horários reiniciados para o novo dia! 🌙', 'info', 5000);
+    });
 
-    document.getElementById('statTotal').textContent = totalPax;
-    document.getElementById('statSlots').textContent = withPeople.length;
-    document.getElementById('statNext').textContent  = nextStop || '--';
-
-    if (nextStop) {
-      const names = slotsData[nextStop];
-      const pl    = names.length;
-      document.getElementById('nextStopCard').style.display  = 'block';
-      document.getElementById('nextStopTime').textContent    = nextStop;
-      document.getElementById('nextStopPeople').innerHTML    =
-        `<span>${pl} ${pl === 1 ? 'pessoa' : 'pessoas'}</span>: ${names.join(', ')}`;
-    } else {
-      document.getElementById('nextStopCard').style.display = 'none';
+    // ── Init ──
+    async function init() {
+      await loadAndRender();
+      document.getElementById('loadingOverlay').classList.add('hidden');
+      document.getElementById('mainContent').style.opacity = '1';
+      // Auto-atualização a cada 15s
+      setInterval(loadAndRender, 15000);
     }
-  }
 
-  // ── Renderiza lista de horários ──
-  function renderList() {
-    const nowMin     = getCurrentMinutes();
-    const withPeople = fixedSlots.filter(t => (slotsData[t] || []).length > 0);
-    const nextStop   = withPeople.filter(t => timeToMinutes(t) > nowMin)[0] || null;
+    // ── Carrega do servidor e renderiza ──
+    async function loadAndRender() {
+      try {
+        const result = await apiGetSlots();
+        detectChanges(result.slots);
+        prevSlots = { ...slotsData };
+        fixedSlots = result.fixedSlots;
+        slotsData = result.slots;
+        slotLabels = result.slotLabels || {};
+        renderStats();
+        renderList();
+        const now = new Date();
+        document.getElementById('updatedAt').textContent =
+          `Última atualização: ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      } catch (err) {
+        showToast('Erro ao conectar ao servidor.', 'error');
+      }
+    }
 
-    const toShow = filterOnly
-      ? fixedSlots.filter(t => (slotsData[t] || []).length > 0)
-      : fixedSlots;
+    // ── Detecta novas confirmações ──
+    function detectChanges(newSlots) {
+      if (Object.keys(prevSlots).length === 0) return;
+      fixedSlots.forEach(t => {
+        const oldPeople = prevSlots[t] || [];
+        const newPeople = newSlots[t] || [];
+        newPeople.forEach(name => {
+          if (!oldPeople.includes(name)) {
+            showToast(`${name} confirmou às ${t}! 🙋`, 'success', 4000);
+          }
+        });
+      });
+    }
 
-    const list = document.getElementById('scheduleList');
-    list.innerHTML = '';
+    // ── Renderiza estatísticas ──
+    function renderStats() {
+      const withPeople = fixedSlots.filter(t => (slotsData[t] || []).length > 0);
+      const totalPax = withPeople.reduce((s, t) => s + slotsData[t].length, 0);
+      const nowMin = getCurrentMinutes();
+      const upcoming = withPeople.filter(t => timeToMinutes(t) > nowMin);
+      const nextStop = upcoming[0] || null;
 
-    if (toShow.length === 0) {
-      list.innerHTML = `
+      document.getElementById('statTotal').textContent = totalPax;
+      document.getElementById('statSlots').textContent = withPeople.length;
+      document.getElementById('statNext').textContent = nextStop || '--';
+
+      if (nextStop) {
+        const names = slotsData[nextStop];
+        const pl = names.length;
+        document.getElementById('nextStopCard').style.display = 'block';
+        document.getElementById('nextStopTime').textContent = nextStop;
+        document.getElementById('nextStopDesc').textContent = slotLabels[nextStop] || '';
+        document.getElementById('nextStopPeople').innerHTML =
+          `<span>${pl} ${pl === 1 ? 'pessoa' : 'pessoas'}</span>: ${names.join(', ')}`;
+      } else {
+        document.getElementById('nextStopCard').style.display = 'none';
+      }
+    }
+
+    // ── Renderiza lista de horários ──
+    function renderList() {
+      const nowMin = getCurrentMinutes();
+      const withPeople = fixedSlots.filter(t => (slotsData[t] || []).length > 0);
+      const nextStop = withPeople.filter(t => timeToMinutes(t) > nowMin)[0] || null;
+
+      const toShow = filterOnly
+        ? fixedSlots.filter(t => (slotsData[t] || []).length > 0)
+        : fixedSlots;
+
+      const list = document.getElementById('scheduleList');
+      list.innerHTML = '';
+
+      if (toShow.length === 0) {
+        list.innerHTML = `
         <div class="no-bookings">
           <div class="nb-icon">🕳️</div>
           <h3>Nenhum horário com pessoas ainda</h3>
           <p>Aguarde as clientes confirmarem seus horários.</p>
         </div>`;
-      return;
-    }
+        return;
+      }
 
-    toShow.forEach((time, i) => {
-      const people = slotsData[time] || [];
-      const isNext = time === nextStop;
+      toShow.forEach((time, i) => {
+        const people = slotsData[time] || [];
+        const isNext = time === nextStop;
 
-      const item = document.createElement('div');
-      item.className = [
-        'schedule-item',
-        people.length > 0 ? 'has-people' : '',
-        isNext ? 'next-highlight' : '',
-      ].filter(Boolean).join(' ');
-      item.style.animationDelay = `${i * 30}ms`;
+        const item = document.createElement('div');
+        item.className = [
+          'schedule-item',
+          people.length > 0 ? 'has-people' : '',
+          isNext ? 'next-highlight' : '',
+        ].filter(Boolean).join(' ');
+        item.style.animationDelay = `${i * 30}ms`;
 
-      const peopleHTML = people.length === 0
-        ? `<span class="empty-slot">Ninguém confirmado</span>`
-        : people.map(n => `<div class="person-chip"><span>👤</span>${n}</div>`).join('');
+        const peopleHTML = people.length === 0
+          ? `<span class="empty-slot">Ninguém confirmado</span>`
+          : people.map(n => `<div class="person-chip"><span>👤</span>${n}</div>`).join('');
 
-      const countText = people.length === 0 ? '0 pessoas'
-        : people.length === 1 ? '1 pessoa'
-        : `${people.length} pessoas`;
+        const countText = people.length === 0 ? '0 pessoas'
+          : people.length === 1 ? '1 pessoa'
+            : `${people.length} pessoas`;
 
-      item.innerHTML = `
-        <div class="schedule-time">${time}</div>
+        item.innerHTML = `
+        <div>
+          <div class="schedule-time">${time}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">${slotLabels[time] || ''}</div>
+        </div>
         <div class="schedule-divider"></div>
         <div class="schedule-right">
           <div class="schedule-count">
@@ -407,19 +456,20 @@
           <div class="schedule-people">${peopleHTML}</div>
         </div>`;
 
-      list.appendChild(item);
-    });
-  }
+        list.appendChild(item);
+      });
+    }
 
-  function getCurrentMinutes() {
-    const n = new Date();
-    return n.getHours() * 60 + n.getMinutes();
-  }
+    function getCurrentMinutes() {
+      const n = new Date();
+      return n.getHours() * 60 + n.getMinutes();
+    }
 
-  function timeToMinutes(time) {
-    const [h, m] = time.split(':').map(Number);
-    return h * 60 + m;
-  }
-</script>
+    function timeToMinutes(time) {
+      const [h, m] = time.split(':').map(Number);
+      return h * 60 + m;
+    }
+  </script>
 </body>
+
 </html>

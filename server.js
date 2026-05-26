@@ -10,11 +10,24 @@ const PORT = 3000;
 // HORÁRIOS FIXOS — altere aqui conforme necessário
 // ────────────────────────────────────────────────
 const FIXED_SLOTS = [
-  '06:00', '06:30', '07:00', '07:30',
-  '08:00', '08:30', '09:00', '12:00',
-  '13:00', '17:00', '17:30', '18:00',
-  '18:30', '19:00',
+  '13:20', '13:50', '14:10', '14:40',
+  '14:55', '15:25', '15:40', '16:10',
+  '16:25', '16:55', '17:10',
 ];
+
+const SLOT_LABELS = {
+  '13:20': 'Clube / CV3',
+  '13:50': 'Lago / Reserva',
+  '14:10': 'Clube / CV3',
+  '14:40': 'Lago / Reserva',
+  '14:55': 'Clube / CV3 / CV4',
+  '15:25': 'Lago / Reserva',
+  '15:40': 'Clube / CV3',
+  '16:10': 'Lago / Reserva',
+  '16:25': 'Clube / CV3 / CV4',
+  '16:55': 'Lago / Reserva',
+  '17:10': 'Clube / CV3',
+};
 
 // ────────────────────────────────────────────────
 // BANCO DE DADOS
@@ -29,8 +42,9 @@ db.exec(`
     date       TEXT    NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_name_date
-    ON bookings(name, date);
+  DROP INDEX IF EXISTS idx_name_date;
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_name_date_slot
+    ON bookings(name, date, slot);
 `);
 
 // ────────────────────────────────────────────────
@@ -83,17 +97,21 @@ app.get('/api/slots', (req, res) => {
     if (slots[r.slot] !== undefined) slots[r.slot].push(r.name);
   });
 
-  res.json({ slots, date: today, fixedSlots: FIXED_SLOTS });
+  res.json({ slots, date: today, fixedSlots: FIXED_SLOTS, slotLabels: SLOT_LABELS });
 });
 
-/** POST /api/book — confirma ou troca horário de uma cliente */
+/** POST /api/book — confirma um ou mais horários para uma cliente */
 app.post('/api/book', (req, res) => {
-  const { name, slot } = req.body;
+  const { name, slots } = req.body;
 
   if (!name || typeof name !== 'string' || name.trim().length < 2) {
     return res.status(400).json({ error: 'Nome inválido.' });
   }
-  if (!slot || !FIXED_SLOTS.includes(slot)) {
+  if (!Array.isArray(slots) || slots.length === 0) {
+    return res.status(400).json({ error: 'Selecione ao menos um horário.' });
+  }
+  const invalid = slots.find(s => !FIXED_SLOTS.includes(s));
+  if (invalid) {
     return res.status(400).json({ error: 'Horário inválido.' });
   }
 
@@ -101,12 +119,14 @@ app.post('/api/book', (req, res) => {
   const trimmedName = name.trim();
 
   try {
-    db.prepare(`
-      INSERT INTO bookings (name, slot, date) VALUES (?, ?, ?)
-      ON CONFLICT(name, date) DO UPDATE SET slot = excluded.slot
-    `).run(trimmedName, slot, today);
+    const del    = db.prepare('DELETE FROM bookings WHERE name = ? AND date = ?');
+    const insert = db.prepare('INSERT INTO bookings (name, slot, date) VALUES (?, ?, ?)');
+    db.transaction(() => {
+      del.run(trimmedName, today);
+      slots.forEach(slot => insert.run(trimmedName, slot, today));
+    })();
 
-    res.json({ success: true, name: trimmedName, slot, date: today });
+    res.json({ success: true, name: trimmedName, slots, date: today });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erro interno ao salvar.' });
