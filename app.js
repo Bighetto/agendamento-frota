@@ -27,11 +27,11 @@ async function apiBook(name, slots) {
   return data;
 }
 
-async function apiCancel(name) {
+async function apiCancel(name, slot) {
   const res = await fetch(`${API_BASE}/api/book`, {
     method:  'DELETE',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ name }),
+    body:    JSON.stringify(slot ? { name, slot } : { name }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Erro ao cancelar');

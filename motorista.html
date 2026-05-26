@@ -187,6 +187,21 @@
       display: inline;
     }
 
+    .cancel-person-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 0 0 4px;
+      transition: color 0.2s;
+    }
+
+    .cancel-person-btn:hover {
+      color: #f87171;
+    }
+
     /* Loading overlay */
     .loading-overlay {
       position: fixed;
@@ -436,7 +451,7 @@
 
         const peopleHTML = people.length === 0
           ? `<span class="empty-slot">Ninguém confirmado</span>`
-          : people.map(n => `<div class="person-chip"><span>👤</span>${n}</div>`).join('');
+          : people.map(n => `<div class="person-chip"><span>👤</span>${n}<button class="cancel-person-btn" data-name="${n.replace(/"/g, '&quot;')}" data-slot="${time}" title="Cancelar agendamento">×</button></div>`).join('');
 
         const countText = people.length === 0 ? '0 pessoas'
           : people.length === 1 ? '1 pessoa'
@@ -459,6 +474,21 @@
         list.appendChild(item);
       });
     }
+
+    document.getElementById('scheduleList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.cancel-person-btn');
+      if (!btn) return;
+      const name = btn.dataset.name;
+      const slot = btn.dataset.slot;
+      if (!confirm(`Cancelar ${name} das ${slot}?`)) return;
+      try {
+        await apiCancel(name, slot);
+        await loadAndRender();
+        showToast(`${name} removido(a) das ${slot}.`, 'warning');
+      } catch (err) {
+        showToast('Erro ao cancelar.', 'error');
+      }
+    });
 
     function getCurrentMinutes() {
       const n = new Date();

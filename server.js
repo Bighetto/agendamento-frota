@@ -133,13 +133,17 @@ app.post('/api/book', (req, res) => {
   }
 });
 
-/** DELETE /api/book — cancela agendamento de uma cliente */
+/** DELETE /api/book — cancela um horário específico ou todos os horários de uma cliente */
 app.delete('/api/book', (req, res) => {
-  const { name } = req.body;
+  const { name, slot } = req.body;
   if (!name) return res.status(400).json({ error: 'Nome inválido.' });
 
   const today = getToday();
-  db.prepare('DELETE FROM bookings WHERE name = ? AND date = ?').run(name.trim(), today);
+  if (slot) {
+    db.prepare('DELETE FROM bookings WHERE name = ? AND date = ? AND slot = ?').run(name.trim(), today, slot);
+  } else {
+    db.prepare('DELETE FROM bookings WHERE name = ? AND date = ?').run(name.trim(), today);
+  }
   res.json({ success: true });
 });
 
